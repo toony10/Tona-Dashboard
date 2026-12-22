@@ -3,9 +3,14 @@ import type { AuthUser } from "@/types/auth";
 export const AUTH_USER_STORAGE_KEY = "auth-user";
 export const AUTH_USER_UPDATED_EVENT = "auth-user-updated";
 
+/** Tells `useAuthUser` in this tab to read the stored user again. */
+function notifyAuthUserUpdated() {
+  window.dispatchEvent(new Event(AUTH_USER_UPDATED_EVENT));
+}
+
 export function setAuthUser(user: AuthUser) {
   localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(user));
-  window.dispatchEvent(new Event(AUTH_USER_UPDATED_EVENT));
+  notifyAuthUserUpdated();
 }
 
 export function patchAuthUser(
@@ -30,4 +35,5 @@ export function getAuthUser(): AuthUser | null {
 
 export function clearAuthUser() {
   localStorage.removeItem(AUTH_USER_STORAGE_KEY);
+  notifyAuthUserUpdated();
 }

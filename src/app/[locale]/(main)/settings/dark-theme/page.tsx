@@ -1,5 +1,5 @@
 import { ArrowLeft } from "lucide-react"
-import { getTranslations, setRequestLocale } from "next-intl/server"
+import { getTranslations } from "next-intl/server"
 
 import { DarkBackgroundPicker } from "./_components/DarkBackgroundPicker"
 import { AppLink } from "@/components/shared/navigation/AppLink"
@@ -14,7 +14,6 @@ export default async function DarkThemeSettingsPage({
   params,
 }: DarkThemeSettingsPageProps) {
   const { locale } = await params
-  setRequestLocale(locale)
 
   const t = await getTranslations({
     locale,

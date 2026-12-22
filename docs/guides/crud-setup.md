@@ -44,7 +44,7 @@ type ActionResult<TData = null> = {
 
 | Export | Role |
 |---|---|
-| `useCrudForm` | RHF + Zod + toast + `router.refresh()` |
+| `useCrudForm` | RHF + Zod + toast (no `router.refresh()`: the action's `revalidatePaths` sends the fresh page back) |
 | `FormDialog` | Hybrid add/update (`formKey` remount, hide close while pending) |
 | `ConfirmDialog` | Delete / confirm |
 | `useConfirmAction` / `useControllableDialog` | Shared dialog/action state |
@@ -391,6 +391,8 @@ export async function toggleProductStatusAction(input: unknown) {
 ```
 
 Always prefix `revalidatePath` with the current locale (`/en/products`, `/ar/products`). `getRequestLocale()` is safe in actions.
+
+Every mutation must pass `revalidatePaths` for each page that shows the changed data. `useCrudForm` and `useConfirmAction` do **not** call `router.refresh()`: a Server Action that calls `revalidatePath` already returns the re-rendered page in its response, so a refresh on top would render the page on the server a second time. An action without `revalidatePaths` leaves the page stale.
 
 Special case: `loginAction` also writes cookies and strips tokens before returning `ActionResult<AuthUser>`. Domain CRUD should just return `runAction(...)`.
 
@@ -840,7 +842,7 @@ Same `ConfirmDialog`; change `action` + `actionInput`:
 `src/app/[locale]/(main)/products/page.tsx`
 
 ```tsx
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 
 import { BreadCrumb } from "@/components/shared/navigation/BreadCrumb";
 import { ErrorHandler } from "@/components/shared/error/ErrorHandler";
@@ -857,7 +859,6 @@ type PageProps = {
 
 export default async function ProductsPage({ params, searchParams }: PageProps) {
   const { locale } = await params;
-  setRequestLocale(locale);
 
   const t = await getTranslations({ locale, namespace: "Products" });
   const query = await getUrlParams(searchParams, {
@@ -1072,7 +1073,7 @@ export function DeleteProductsBulk_DL({
 }
 ```
 
-Call `clear()` on success (`onSuccess={clear}`) so stale ids do not linger after `router.refresh()`. Selection is page-scoped and resets when URL search params change.
+Call `clear()` on success (`onSuccess={clear}`) so stale ids do not linger after the action's `revalidatePaths` re-renders the list. Selection is page-scoped and resets when URL search params change.
 
 ---
 

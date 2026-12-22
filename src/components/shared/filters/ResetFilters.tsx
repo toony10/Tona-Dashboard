@@ -8,24 +8,30 @@ import { useQueryNavigation } from "@/components/providers/query-navigation-prov
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { parseAsString, useQueryStates } from "nuqs"
+import { PAGE_PARAM } from "./page-param"
 
 export interface ResetFiltersProps {
   keys: string[]
+  /** The page param to clear with the filters, so results start from page 1. */
+  pageKey?: string
   label?: string
   className?: string
 }
 
 export function ResetFilters({
   keys,
+  pageKey = PAGE_PARAM,
   label,
   className,
 }: ResetFiltersProps) {
   const t = useTranslations("Filters")
   const { startTransition } = useQueryNavigation()
   const searchParams = useSearchParams()
-  const keysKey = keys.join("\0")
+  // Always clear the page too, so a reset list starts again from page 1. The joined string
+  // keeps the parsers stable when the caller passes a new `keys` array on every render.
+  const keysKey = [...keys, pageKey].join("\0")
   const keyMap = useMemo(
-    () => Object.fromEntries(keys.map((key) => [key, parseAsString])),
+    () => Object.fromEntries(keysKey.split("\0").map((key) => [key, parseAsString])),
     [keysKey],
   )
   const [, setStates] = useQueryStates(keyMap)
@@ -33,7 +39,7 @@ export function ResetFilters({
   const hasActiveFilters = keys.some((key) => searchParams.has(key))
 
   const reset = () => {
-    setStates(Object.fromEntries(keys.map((key) => [key, null])), {
+    setStates(Object.fromEntries(Object.keys(keyMap).map((key) => [key, null])), {
       startTransition,
     })
   }

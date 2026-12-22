@@ -20,7 +20,7 @@ Replaces the separate `en` / `ar` apps with a single locale-routed project (`/en
 
 | Layer | Choice |
 |---|---|
-| Framework | Next.js **16.3** (App Router) · React **19.2** · TypeScript |
+| Framework | Next.js **16.4.6** (App Router) · React **19.2** · TypeScript |
 | i18n | next-intl · `messages/en.json` + `messages/ar.json` |
 | UI | Tailwind CSS 4 · shadcn/ui · Lucide |
 | Data UI | Recharts · TanStack Table · TipTap · nuqs · next-themes |

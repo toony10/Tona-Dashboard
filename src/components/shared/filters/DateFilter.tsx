@@ -5,7 +5,7 @@ import { ar, enUS } from "date-fns/locale"
 import { CalendarIcon } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
-import { debounce, parseAsString, useQueryState } from "nuqs"
+import { parseAsString, useQueryState } from "nuqs"
 import { useQueryNavigation } from "@/components/providers/query-navigation-provider"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
@@ -14,8 +14,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import { FILTER_URL_UPDATE_DELAY_MS } from "@/config/constants"
 import { cn } from "@/lib/utils"
+import { PAGE_PARAM, filterUpdateOptions, useResetPage } from "./page-param"
 
 function toISOParam(date: Date): string {
   return date.toISOString()
@@ -28,12 +28,15 @@ function fromISOParam(value: string): Date | undefined {
 
 export interface DateFilterProps {
   paramKey: string
+  /** The page param to clear on change, so results start from page 1. */
+  pageKey?: string
   placeholder?: string
   className?: string
 }
 
 export function DateFilter({
   paramKey,
+  pageKey = PAGE_PARAM,
   placeholder,
   className,
 }: DateFilterProps) {
@@ -41,13 +44,11 @@ export function DateFilter({
   const locale = useLocale()
   const dateLocale = locale === "ar" ? ar : enUS
   const { startTransition } = useQueryNavigation()
+  const resetPage = useResetPage(pageKey)
   const [open, setOpen] = React.useState(false)
   const [value, setValue] = useQueryState(
     paramKey,
-    parseAsString.withDefault("").withOptions({
-      limitUrlUpdates: debounce(FILTER_URL_UPDATE_DELAY_MS),
-      clearOnDefault: true,
-    }),
+    parseAsString.withDefault("").withOptions({ clearOnDefault: true }),
   )
 
   const selectedDate = value ? fromISOParam(value) : undefined
@@ -75,10 +76,9 @@ export function DateFilter({
           locale={ dateLocale }
           selected={ selectedDate }
           onSelect={ (date) => {
-            setValue(date ? toISOParam(date) : null, {
-              limitUrlUpdates: debounce(FILTER_URL_UPDATE_DELAY_MS),
-              startTransition,
-            })
+            const updateOptions = filterUpdateOptions(startTransition)
+            setValue(date ? toISOParam(date) : null, updateOptions)
+            resetPage(updateOptions)
             setOpen(false)
           } }
         />

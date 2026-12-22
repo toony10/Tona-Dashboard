@@ -85,6 +85,9 @@ export function Pagination({
     return null
   }
 
+  const hasPrevious = currentPage > 1
+  const hasNext = currentPage < totalPages
+
   return (
     <PaginationRoot
       className={ cn(isPending && "pointer-events-none opacity-50", className) }
@@ -94,7 +97,9 @@ export function Pagination({
         <PaginationItem>
           <PaginationPrevious
             href="#"
-            className={ cn(currentPage <= 1 && "pointer-events-none opacity-50") }
+            aria-disabled={ !hasPrevious }
+            tabIndex={ hasPrevious ? undefined : -1 }
+            className={ cn(!hasPrevious && "pointer-events-none opacity-50") }
             onClick={ (event) => {
               event.preventDefault()
               goToPage(currentPage - 1)
@@ -124,7 +129,9 @@ export function Pagination({
         <PaginationItem>
           <PaginationNext
             href="#"
-            className={ cn(currentPage >= totalPages && "pointer-events-none opacity-50") }
+            aria-disabled={ !hasNext }
+            tabIndex={ hasNext ? undefined : -1 }
+            className={ cn(!hasNext && "pointer-events-none opacity-50") }
             onClick={ (event) => {
               event.preventDefault()
               goToPage(currentPage + 1)

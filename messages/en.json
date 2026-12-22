@@ -119,6 +119,11 @@
       "submitting": "Signing in...",
       "illustrationAlt": "Dashboard preview",
       "panelDescription": "Charts, tables, filters and forms in one place, in English and Arabic."
+    },
+    "logoutDialog": {
+      "title": "Log out?",
+      "description": "You will need to sign in again to use your account.",
+      "confirm": "Log out"
     }
   },
   "Crud": {

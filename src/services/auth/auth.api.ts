@@ -7,3 +7,9 @@ export async function login(body: LoginBody) {
     body,
   });
 }
+
+export async function logout() {
+  return apiClient<null>("auth/logout", {
+    method: "POST",
+  });
+}

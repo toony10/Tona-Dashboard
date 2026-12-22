@@ -8,6 +8,8 @@
 
 Combines class names using `clsx`, then resolves Tailwind utility conflicts with `tailwind-merge`.
 
+The merge also knows the theme's custom shadows (`shadow-card`, `shadow-overlay`, `shadow-lift`, `shadow-lift-pressed`), so a `shadow-none` or `shadow-md` passed in `className` replaces them. Add any new `--shadow-*` token from `globals.css` to the list in `src/lib/utils.ts`, or overrides of it won't merge.
+
 Use this helper for:
 
 - Conditional class names.

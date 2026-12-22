@@ -14,15 +14,17 @@ Server-only HTTP client and session layer for the dashboard. It centralizes base
 | `src/lib/api/types.ts` | `ApiResponse`, `RequestOptions`, `AuthTokens` |
 | `src/lib/api/index.ts` | Server barrel — import this from Server Components, actions, and route handlers |
 | `src/lib/auth/index.ts` | **Edge-safe** barrel for `proxy.ts` (no `server-only`, no `cookies()` from `next/headers`) |
-| `src/lib/auth/constants.ts` | Cookie / header names, `LOGOUT_PATH`, fallback maxAge |
+| `src/lib/auth/constants.ts` | Cookie / header names, `LOGOUT_PATH`, `REFRESH_SESSION_PATH`, `ACCESS_TOKEN_REFRESH_MARGIN`, fallback maxAge |
 | `src/lib/auth/get-auth-token.ts` | Server-only: resolve access token (header → cookie → Server Action refresh) |
-| `src/lib/auth/refresh-tokens.ts` | `POST` refresh endpoint only; does not read or write cookies |
-| `src/lib/auth/refresh-and-persist.ts` | Server-only: 401 force-refresh + cookie write |
+| `src/lib/auth/refresh-tokens.ts` | `POST` refresh endpoint only; shares one call per refresh token; does not read or write cookies |
+| `src/lib/auth/refresh-and-persist.ts` | Server-only: 401 force-refresh + cookie write where cookies are writable; `getSessionRefreshSite()` |
+| `src/lib/auth/refresh-through-proxy.ts` | Server-only: a page render that met a 401 redirects to `/{locale}/refresh-session?next=` |
 | `src/lib/auth/end-invalid-session.ts` | Server-only: clear cookies + redirect to `/{locale}/logout` |
-| `src/lib/auth/forward-access-token.ts` | Strip/set `x-access-token` on `NextRequest` |
+| `src/lib/auth/forward-access-token.ts` | Strip client `x-access-token` / `x-page-url`; forward the page URL and post-refresh token |
+| `src/lib/auth/get-same-origin-url.ts` | Resolve `?next=` only when it stays on the same origin |
 | `src/lib/auth/set-auth-cookies.ts` / `clear-auth-cookies.ts` | Write/delete on a store you pass in |
 | `src/lib/auth/clear-auth-cookies-from-store.ts` | Server-only shortcut: `cookies()` then delete |
-| `src/proxy.ts` | Locale + session gate; silent refresh + `x-access-token`; `/{locale}/logout` cookie clear |
+| `src/proxy.ts` | Locale + session gate; silent refresh + `x-access-token`; `/{locale}/refresh-session`; `/{locale}/logout` cookie clear |
 | `src/actions/auth/login.actions.ts` | Login server action (`runAction` + `setAuthCookies`) |
 | `src/app/api/auth/{refresh,logout}/route.ts` | Refresh / logout route handlers |
 
@@ -30,7 +32,7 @@ Server-only HTTP client and session layer for the dashboard. It centralizes base
 
 ## Server-only guarantee
 
-`client.ts`, `get-auth-token.ts`, `refresh-and-persist.ts`, `end-invalid-session.ts`, and `clear-auth-cookies-from-store.ts` begin with `import "server-only"`. Importing `@/lib/api` (directly or transitively) from a client component fails **at build time**. This is intentional: the access token lives in an httpOnly cookie and must never reach the browser bundle.
+`client.ts`, `get-auth-token.ts`, `refresh-and-persist.ts`, `refresh-through-proxy.ts`, `end-invalid-session.ts`, and `clear-auth-cookies-from-store.ts` begin with `import "server-only"`. Importing `@/lib/api` (directly or transitively) from a client component fails **at build time**. This is intentional: the access token lives in an httpOnly cookie and must never reach the browser bundle.
 
 Client components never fetch the backend directly. They call **server actions** (`useCrudForm` / `ConfirmDialog`). Refresh and logout may still use `/api/auth/refresh` and `/api/auth/logout`. There is no `/api/auth/login` route.
 
@@ -144,10 +146,10 @@ Dashboard fetches must stay `cache: "no-store"` (the default). Do not pass `tags
 3. If a token is returned, set `Authorization: Bearer <token>`.
 4. If not, still send the request (login and other public endpoints work this way).
 5. Parse JSON into `ApiResponse<TData>` and return it.
-6. **HTTP 401 and a Bearer token was sent** (not login-with-bad-password):
-   1. Force-refresh once via `refreshAndPersist()` (uses the refresh cookie even if the access cookie still looks unexpired).
-   2. Retry the original request with the new access token.
-   3. If refresh fails or the retry is also 401 → `endInvalidSession()`: try to clear cookies, then `redirect('/{locale}/logout')`. The proxy deletes cookies on that response and sends the user to login.
+6. **HTTP 401 and a Bearer token was sent** (not login-with-bad-password), `getSessionRefreshSite()` decides where to renew:
+   1. **Server Action or Route Handler** (cookies are writable): force-refresh once via `refreshAndPersist()` (uses the refresh cookie even if the access cookie still looks unexpired), then retry the original request with the new access token.
+   2. **Page render** (cookies are not writable): `refreshThroughProxy()` redirects to `/{locale}/refresh-session?next=<page>`. Refreshing inside the render would spend the refresh token and lose its replacement. It skips the redirect when the proxy forwarded no page URL or the rejected token was issued less than a minute ago (it came from a refresh, so another one would loop).
+   3. If refresh fails, the retry is also 401, or the redirect was skipped → `endInvalidSession()`: try to clear cookies, then `redirect('/{locale}/logout')`. The proxy deletes cookies on that response and sends the user to login.
 7. **HTTP 401 with no Bearer token** is returned as a normal `ApiResponse` (wrong password on login, etc.). It does **not** redirect.
 
 `redirect()` throws a Next.js control-flow error. `apiClient` rethrows `NEXT_REDIRECT` / `NEXT_NOT_FOUND` so they are not turned into `"Network error"`.
@@ -227,7 +229,17 @@ Plain `fetch`. **Never** goes through `apiClient` (that would recurse).
 
 It does **not** read or write cookies. Proxy and `getAuthToken` persist the result.
 
-`refreshAndPersist()` is the server-only wrapper used after an HTTP 401: it reads the refresh cookie, calls `refreshTokens`, and tries to write the new pair. Cookie writes are skipped during RSC render (`cookies().set` throws); the new access token is still returned so `apiClient` can retry.
+### One refresh per refresh token
+
+A backend that rotates refresh tokens accepts each one once. Parallel requests (a page render and a Server Action, two tabs, a prefetch) can carry the same refresh token, so `refreshTokens` shares one backend call per token:
+
+- Callers with the same token while a refresh is in flight wait for it.
+- A successful refresh is handed to later callers with the same token for 30 seconds, which covers requests the browser sent before it stored the new cookies.
+- A failed refresh is not kept, so the next caller tries again.
+
+The map is keyed by a SHA-256 hash of the token (the raw token is never kept) and lives on `globalThis`, so the proxy and route handlers share it when they run in one process. It does **not** span server instances: see [Backend coordination](#backend-coordination-pending-confirmation).
+
+`refreshAndPersist()` is the server-only wrapper used after an HTTP 401: it reads the refresh cookie, calls `refreshTokens`, and writes the new pair. Where cookies cannot be written (a page render, where `cookies().set` throws), it returns `null` **without** calling the backend, and `apiClient` renews through the proxy instead.
 
 ---
 
@@ -235,7 +247,9 @@ It does **not** read or write cookies. Proxy and `getAuthToken` persist the resu
 
 Runs on every document request (matcher skips `api`, `trpc`, `_next`, `_vercel`, and files with an extension). It composes **next-intl** locale routing with session checks.
 
-First thing on every request: **delete any client-supplied `x-access-token` header**. Only the proxy sets that header, after a successful server-side refresh. Cloning uses `new NextRequest(request, { headers })` so Server Action bodies are preserved.
+First thing on every request: **delete any client-supplied `x-access-token` and `x-page-url` headers**. Only the proxy sets them: `x-page-url` (path + search, without `_rsc`) on every request it lets through with a session, so a render that meets a 401 can come back to the page, and `x-access-token` after a successful server-side refresh. Cloning uses `new NextRequest(request, { headers })` so Server Action bodies are preserved.
+
+The proxy treats the access token as expired once fewer than `ACCESS_TOKEN_REFRESH_MARGIN` (60) seconds are left, so a render never sends a token that expires on its way to the API.
 
 `AUTH_ROUTES` (logged-in users are redirected home):
 
@@ -251,31 +265,38 @@ Session-end path (handled **before** the authenticated-user check, so a still-un
 
 - `/logout` — clear both auth cookies, redirect to `/{locale}/login`
 
+Session-renew path (also proxy-only, no page):
+
+- `/refresh-session?next=/en/products` — refresh even if the access cookie still looks valid (a render met a 401), write both cookies on the redirect, and return to `next`. `next` is only followed when it resolves to the same origin (`getSameOriginUrl`); otherwise the user goes to `/{locale}`. If the refresh fails, cookies are cleared and the user goes to `/{locale}/login`.
+
 Everything else is treated as protected.
 
 Redirects keep the current locale (`/en/settings` → `/en/login`).
 
 ### Decision tree
 
-1. Strip client `x-access-token`
+1. Strip client `x-access-token` / `x-page-url`
 2. **`/logout`** → clear cookies, redirect to login
-3. **Valid `accessToken`**
+3. **`/refresh-session`** → refresh, write cookies, redirect to `?next=` (same origin only)
+4. **`accessToken` valid for more than 60 seconds**
    - Auth route → redirect `/{locale}`
-   - Else → continue (intl middleware)
-4. **No valid access, but `refreshToken` present**
+   - Else → continue (intl middleware) with `x-page-url`
+5. **No valid access (or under 60 seconds left), but `refreshToken` present**
    - `refreshTokens()`
-   - **Success:** write both cookies on the **response**; set `x-access-token` for this request; if they were on an auth route, redirect home
+   - **Success:** write both cookies on the **response**; set `x-access-token` and `x-page-url` for this request; if they were on an auth route, redirect home
    - **Failure:** delete both cookies; protected routes redirect to `/{locale}/login`; auth routes stay (now logged out)
-5. **No tokens**
+6. **No tokens**
    - Protected route → should redirect to login (**currently commented** — see below)
    - Auth route → continue so they can sign in
 
 ```mermaid
 flowchart TD
-  R[Incoming request] --> Strip[Strip client x-access-token]
+  R[Incoming request] --> Strip[Strip client x-access-token / x-page-url]
   Strip --> LO{logout path?}
   LO -->|yes| Out[Clear cookies + redirect /login]
-  LO -->|no| V{accessToken valid?}
+  LO -->|no| RS{refresh-session path?}
+  RS -->|yes| Renew[POST refresh, set cookies, redirect to next]
+  RS -->|no| V{accessToken valid for over 60s?}
   V -->|yes| Auth{auth route?}
   Auth -->|yes| Home[Redirect /{locale}]
   Auth -->|no| OK[intlMiddleware]
@@ -318,7 +339,7 @@ UI work without a backend: paste a dummy JWT (future `exp`) into the `accessToke
 | `proxy.ts` | Every document navigation and Server Action POST | Yes — `response.cookies` | Yes — expired access + live refresh |
 | Server Action `getAuthToken` | Fallback if proxy did not attach a header | Yes — `cookies().set` | Yes |
 | RSC `getAuthToken` | Page data fetch | **No** | **No** — proxy already ran |
-| `apiClient` HTTP 401 | Access cookie still looks valid but API rejected it | Server Action: yes; RSC: bounce through `/{locale}/logout` | Force-refresh once, then retry |
+| `apiClient` HTTP 401 | Access cookie still looks valid but API rejected it | Server Action / Route Handler: yes; RSC: no | Server Action: force-refresh once, then retry. RSC: redirect through `/{locale}/refresh-session`, which refreshes in the proxy and returns to the page |
 
 If the user opens a new page with an expired access cookie but a live refresh cookie:
 
@@ -397,7 +418,7 @@ These cannot be verified from this frontend repo. Record the backend/DevOps answ
 | Topic | Question for backend / DevOps | Frontend behavior until then |
 |---|---|---|
 | **Revocation** | Does every API request check a blocklist/invalidation (logout, password change, admin ban), or is it **stateless JWT** (signature + `exp` only)? | Proxy only checks `exp`. If access is revoked while `exp` is still in the future, `apiClient` gets HTTP 401 → refresh once → retry → `/{locale}/logout` if still 401. A leaked access token remains usable **against the API** until `exp` if the API is stateless. |
-| **Refresh rotation vs multiple tabs** | Two tabs can POST the same refresh token at once. Prefer a **5–30s reuse/grace window** for the previous token, **or** family-id reuse that returns the already-issued pair instead of rejecting. | Frontend has no cross-tab lock. Without a grace window, tab B can be logged out after tab A rotates. |
+| **Refresh rotation vs multiple tabs** | Two tabs can POST the same refresh token at once. Prefer a **5–30s reuse/grace window** for the previous token, **or** family-id reuse that returns the already-issued pair instead of rejecting. | `refreshTokens` shares one refresh per token for 30s inside one server process, so tabs and parallel requests served by the same instance get the same new pair. Across several instances there is no shared lock: without a grace window (or a shared store such as Redis), tab B can still be logged out after tab A rotates. |
 | **Login / logout / refresh endpoints** | Login is a server action. Refresh is `POST auth/token/refresh` with `Authorization: Bearer {refreshToken}` and no body. | Route protection for unauthenticated users is still **commented** until the auth system / backend is ready. |
 
 ---
@@ -457,5 +478,6 @@ Optimize files with `optimizeImageFile` / `optimizeImageFiles` from `@/lib/image
 | Build error: `server-only cannot be imported from a Client Component` | A `"use client"` file imports `@/lib/api` — move the call into a server action / route handler |
 | `statusCode: 0`, `message: "Network error"` | Backend down, wrong base URL, DNS, or a swallowed `redirect()` — `apiClient` rethrows `NEXT_REDIRECT` so this should not happen for session death |
 | Unexpected redirect to `/{locale}/login` after a 401 | Access was rejected, force-refresh failed or retry was still 401 — `endInvalidSession()` bounced through `/{locale}/logout` |
-| Session dies right after a refresh during RSC render | Backend uses one-time-use refresh tokens and cookies were not writable — proxy refresh + `x-access-token` is the intended path; RSC no longer refreshes in `getAuthToken` |
+| Session dies right after a refresh during RSC render | Backend uses one-time-use refresh tokens and cookies were not writable. Renders never refresh themselves: the proxy refreshes on navigation (60s before expiry), and a render that meets a 401 redirects through `/{locale}/refresh-session`. If this still happens, check that the request went through the proxy (it forwards `x-page-url`) |
+| Redirect loop through `/{locale}/refresh-session` | Should not happen: a render skips the redirect when the rejected token is under a minute old and ends the session instead. If the API rejects brand-new tokens, check the backend clock and token audience |
 | Stale data on a dashboard page | A `cache`/`tags`/`revalidate` option was passed on authenticated data — remove it; dashboard fetches must stay `no-store` |

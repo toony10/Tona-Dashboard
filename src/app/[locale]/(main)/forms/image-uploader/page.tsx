@@ -1,4 +1,4 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 
 import { ImageUploader } from "@/components/shared/forms/ImageUploader";
 import { MainH } from "@/components/shared/text/Headings";
@@ -11,7 +11,6 @@ export default async function ImageUploaderPage({
   params,
 }: ImageUploaderPageProps) {
   const { locale } = await params;
-  setRequestLocale(locale);
 
   const t = await getTranslations({
     locale,

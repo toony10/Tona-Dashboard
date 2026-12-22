@@ -14,7 +14,7 @@ Both files share an identical nested key structure. Values are locale-specific. 
 | `Metadata` | Root title template (`appName`, `title`, `description`) |
 | `Common` | Shared chrome plus `breadcrumb`, `error`, `forbidden`, `notFound` |
 | `Nav` | Sidebar titles (`titleKey` in `config/navigation.ts`) |
-| `Auth` | Login page + `loginForm` (fields, validation, submitting) |
+| `Auth` | Login page + `loginForm` (fields, validation, submitting) + `logoutDialog` |
 | `Crud` | Confirm/cancel/save/errors for `src/lib/forms` |
 | `Dashboard` | Home page sections and module cards |
 | `Filters` | Filter primitives + demo pages |
@@ -31,3 +31,4 @@ Both files share an identical nested key structure. Values are locale-specific. 
 - Shared table chrome (`empty`, `selection.*`) lives in `Table`. Entity column headers stay in the entity namespace when you add real modules.
 - `Crud` is consumed by `FormDialog` / `ConfirmDialog` / `FormErrors` / `runAction` fallbacks.
 - `Auth.loginForm` is consumed by `Login_FR` + `createLoginSchema`.
+- `Auth.logoutDialog` is consumed by `Logout_DL` (opened from the sidebar user menu).

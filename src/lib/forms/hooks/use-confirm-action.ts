@@ -31,9 +31,9 @@ export function useConfirmAction<TInput, TData = null>({
       try {
         const result = await action(input);
 
+        // No router.refresh(): the action's revalidatePaths already sent the fresh page back.
         if (result.success) {
-          toast.success(result.message);
-          router.refresh();
+          if (result.message) toast.success(result.message);
           onSuccess?.(result);
 
           if (redirectTo) {
@@ -43,7 +43,7 @@ export function useConfirmAction<TInput, TData = null>({
           return result;
         }
 
-        toast.error(result.message);
+        if (result.message) toast.error(result.message);
         setServerErrors(result.errors ?? []);
         return result;
       } finally {

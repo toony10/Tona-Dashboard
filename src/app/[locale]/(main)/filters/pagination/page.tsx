@@ -1,4 +1,4 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 
 import { Pagination } from "@/components/shared/filters/Pagination";
 import { MainH } from "@/components/shared/text/Headings";
@@ -9,7 +9,6 @@ type PaginationPageProps = {
 
 export default async function PaginationPage({ params }: PaginationPageProps) {
     const { locale } = await params;
-    setRequestLocale(locale);
 
     const t = await getTranslations({ locale, namespace: "Filters.pages.pagination" });
 

@@ -1,4 +1,4 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 
 import { AppLink } from "@/components/shared/navigation/AppLink";
 import { MainH } from "@/components/shared/text/Headings";
@@ -18,7 +18,6 @@ type FormsPageProps = {
 
 export default async function FormsPage({ params }: FormsPageProps) {
   const { locale } = await params;
-  setRequestLocale(locale);
 
   const t = await getTranslations({ locale, namespace: "Forms" });
 

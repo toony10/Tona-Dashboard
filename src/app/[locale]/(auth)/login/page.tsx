@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 
 import { LoginForm } from "@/components/forms/auth";
 import { LocaleSwitcher } from "@/components/layout/LocaleSwitcher";
@@ -25,7 +25,6 @@ export async function generateMetadata({
 
 export default async function LoginPage({ params }: LoginPageProps) {
   const { locale } = await params;
-  setRequestLocale(locale);
 
   const t = await getTranslations({ locale, namespace: "Auth.loginForm" });
 

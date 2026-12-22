@@ -24,7 +24,7 @@ The forms module showcases reusable input experiences for rich content and file/
 
 ### Input widgets
 
-- `RichTextEditor`
+- `RichTextEditor` (show its HTML with `HtmlContent`, which sanitizes it; never with `dangerouslySetInnerHTML` directly)
 - `ImageUploader` (`columns` 1–5)
 - `FileUploader`
 - `DateInput`
@@ -33,10 +33,10 @@ The forms module showcases reusable input experiences for rich content and file/
 
 | Export | Role |
 |---|---|
-| `useCrudForm` | RHF + Zod + toast + `router.refresh()` |
+| `useCrudForm` | RHF + Zod + toast (no `router.refresh()`: the action's `revalidatePaths` sends the fresh page back) |
 | `FormDialog` | Hybrid add/update dialog (`formKey` remount, hide close while pending) |
 | `ConfirmDialog` | Delete / confirm flows |
-| `runAction` | Server-only: parse schema, call handler, optional `revalidatePath` |
+| `runAction` | Server-only: parse schema, call handler, `revalidatePaths` (pass them on every mutation; the client hooks don't refresh) |
 | `useConfirmAction` / `useControllableDialog` | Shared dialog/action state |
 | `SubmitButton` / `FormErrors` / `Form*` | Form chrome |
 | `optionalString` | Blank form text → `undefined` |
@@ -48,6 +48,8 @@ Full setup with copy-paste examples (list, dialogs, bulk, uploads, locale-aware 
 ### Image optimization
 
 Before sending uploads to the API, server actions call `optimizeImageFile` / `optimizeImageFiles` (`src/lib/images`) with a named preset from `src/config/image-optimize.ts` (`AVATAR_OPTIMIZE_OPTIONS`, `LOGO_OPTIMIZE_OPTIONS`, `DOCUMENT_IMAGE_OPTIMIZE_OPTIONS`).
+
+Files reach the action in the request body, which Next caps at 1 MB for Server Actions by default. `next.config.ts` raises `experimental.serverActions.bodySizeLimit` to `10mb`; raise it if your upload rules allow bigger files (multipart adds a few KB per request).
 
 ## Business value
 

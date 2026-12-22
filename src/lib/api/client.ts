@@ -2,7 +2,8 @@ import "server-only";
 
 import { endInvalidSession } from "@/lib/auth/end-invalid-session";
 import { getAuthToken } from "@/lib/auth/get-auth-token";
-import { refreshAndPersist } from "@/lib/auth/refresh-and-persist";
+import { getSessionRefreshSite, refreshAndPersist } from "@/lib/auth/refresh-and-persist";
+import { refreshThroughProxy } from "@/lib/auth/refresh-through-proxy";
 import { getApiBaseUrl } from "./config";
 import { getRequestLocale } from "./get-request-locale";
 import type { ApiResponse, RequestOptions } from "./types";
@@ -115,12 +116,19 @@ async function requestWithAuth<TData, TBody>(
 
     if (status === 401 && token) {
       if (state.retryOnUnauthorized) {
-        const nextToken = await refreshAndPersist();
-        if (nextToken) {
-          return requestWithAuth(endpoint, options, {
-            retryOnUnauthorized: false,
-            token: nextToken,
-          });
+        const site = await getSessionRefreshSite();
+
+        if (site === "here") {
+          const nextToken = await refreshAndPersist();
+          if (nextToken) {
+            return requestWithAuth(endpoint, options, {
+              retryOnUnauthorized: false,
+              token: nextToken,
+            });
+          }
+        } else if (site === "proxy") {
+          // A page render cannot save new cookies, so it renews through the proxy.
+          await refreshThroughProxy(token);
         }
       }
 

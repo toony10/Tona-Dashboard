@@ -1,4 +1,4 @@
-import { getTranslations, setRequestLocale } from "next-intl/server"
+import { getTranslations } from "next-intl/server"
 
 import { Pagination } from "@/components/shared/filters/Pagination"
 import { ProductsTable, type Product } from "@/components/shared/table/ProductsTable"
@@ -69,7 +69,6 @@ type TablePageProps = {
 
 export default async function TablePage({ params }: TablePageProps) {
   const { locale } = await params
-  setRequestLocale(locale)
 
   const t = await getTranslations({ locale, namespace: "Table.page" })
 

@@ -1,4 +1,4 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 
 import { AppLink } from "@/components/shared/navigation/AppLink";
 import { MainH } from "@/components/shared/text/Headings";
@@ -22,7 +22,6 @@ type FiltersPageProps = {
 
 export default async function FiltersPage({ params }: FiltersPageProps) {
     const { locale } = await params;
-    setRequestLocale(locale);
 
     const t = await getTranslations({ locale, namespace: "Filters" });
 

@@ -1,4 +1,4 @@
-import { getTranslations, setRequestLocale } from "next-intl/server"
+import { getTranslations } from "next-intl/server"
 
 import { MainH } from "@/components/shared/text/Headings"
 import { AnalyticsKpiCards } from "@/components/shared/charts/AnalyticsKpiCards"
@@ -15,7 +15,6 @@ type AnalyticsPageProps = {
 
 export default async function AnalyticsPage({ params }: AnalyticsPageProps) {
   const { locale } = await params
-  setRequestLocale(locale)
 
   const t = await getTranslations({
     locale,

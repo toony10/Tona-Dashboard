@@ -1,15 +1,26 @@
 "use client"
 
 import * as React from "react"
+import { useLocale } from "next-intl"
 import { Select as SelectPrimitive } from "radix-ui"
 
+import { getDirection } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
 
+/** Radix doesn't read the page `dir` and falls back to `ltr`, so default it from the locale. */
 function Select({
+  dir,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Root>) {
-  return <SelectPrimitive.Root data-slot="select" { ...props } />
+  const locale = useLocale()
+  return (
+    <SelectPrimitive.Root
+      data-slot="select"
+      dir={ dir ?? getDirection(locale) }
+      { ...props }
+    />
+  )
 }
 
 function SelectGroup({

@@ -2,12 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 
 import { loginAction } from "@/actions/auth";
 import { useRouter } from "@/i18n/navigation";
 import { setAuthUser } from "@/lib/auth/user-storage";
-import { cn } from "@/lib/utils";
 import { createLoginSchema } from "@/validations/auth";
 import {
   Form,
@@ -66,7 +65,7 @@ export function LoginForm({ layout = "default" }: LoginFormProps) {
       >
         {layout === "split" ? (
           <div className="space-y-2 pb-2">
-            <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
               {t("welcomeTitle")}
             </h1>
             <p className="text-sm text-muted-foreground sm:text-base">
@@ -163,14 +162,9 @@ export function LoginForm({ layout = "default" }: LoginFormProps) {
           loading={isSubmitting}
           loadingLabel={t("submitting")}
           size="lg"
-          className="h-12 w-full"
+          className="h-12 w-full shadow-none"
         >
           {t("submit")}
-          <ArrowRight
-            className={cn(
-              "rtl:rotate-180 transition-transform group-hover:translate-x-0.5",
-            )}
-          />
         </SubmitButton>
       </form>
     </Form>

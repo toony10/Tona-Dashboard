@@ -12,10 +12,8 @@ export function AuthIllustration({ className }: { className?: string }) {
       focusable="false"
       className={ cn("h-auto w-full", className) }
     >
-      <ellipse cx="200" cy="300" rx="150" ry="10" className="fill-scene-tone" opacity={ 0.12 } />
-
-      <rect x="40" y="36" width="320" height="236" rx="16" className="fill-scene-paper stroke-scene-soft" strokeWidth={ 2 } />
-      <path d="M40 52a16 16 0 0 1 16-16h288a16 16 0 0 1 16 16v14H40z" className="fill-scene-soft" opacity={ 0.45 } />
+      <rect x="40" y="36" width="320" height="236" rx="12" className="fill-scene-paper stroke-scene-soft" strokeWidth={ 2 } />
+      <path d="M40 48a12 12 0 0 1 12-12h296a12 12 0 0 1 12 12v18H40z" className="fill-scene-soft" opacity={ 0.45 } />
       <circle cx="60" cy="51" r="4" className="fill-scene-blush" />
       <circle cx="74" cy="51" r="4" className="fill-scene-sun" />
       <circle cx="88" cy="51" r="4" className="fill-scene-leaf" />
@@ -69,16 +67,13 @@ export function AuthIllustration({ className }: { className?: string }) {
       <rect x="292" y="230" width="28" height="6" rx="3" className="fill-scene-soft" />
 
       <g transform="translate(316 20)">
-        <rect width="64" height="40" rx="10" className="fill-scene-paper stroke-scene-soft" strokeWidth={ 1.5 } />
+        <rect width="64" height="40" rx="8" className="fill-scene-paper stroke-scene-soft" strokeWidth={ 1.5 } />
         <path d="M16 26l8-8 8 5 14-12" className="fill-none stroke-scene-leaf" strokeWidth={ 3 } strokeLinecap="round" strokeLinejoin="round" />
       </g>
       <g transform="translate(16 210)">
-        <rect width="56" height="56" rx="14" className="fill-scene-tone" />
+        <rect width="56" height="56" rx="10" className="fill-scene-tone" />
         <path d="M18 28l7 7 14-14" className="fill-none stroke-scene-paper" strokeWidth={ 4 } strokeLinecap="round" strokeLinejoin="round" />
       </g>
-
-      <path d="M24 92l3.5 6.5 6.5 3.5-6.5 3.5-3.5 6.5-3.5-6.5-6.5-3.5 6.5-3.5z" className="fill-scene-sun" />
-      <path d="M376 210l2.5 4.5 4.5 2.5-4.5 2.5-2.5 4.5-2.5-4.5-4.5-2.5 4.5-2.5z" className="fill-scene-blush" />
     </svg>
   );
 }

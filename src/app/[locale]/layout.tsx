@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
-import { Cairo, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { getMessages, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 
@@ -11,28 +10,11 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { TopLoader } from "@/components/providers/top-loader";
 import { Toaster } from "@/components/ui/sonner";
 import { getAppearanceInitScript } from "@/config/appearance-settings";
+import { getAppFontClassName } from "@/config/fonts";
 import { getDirection, isAppLocale } from "@/i18n/config";
 import { routing } from "@/i18n/routing";
 
 import "../globals.css";
-
-const ibmPlexSans = IBM_Plex_Sans({
-  variable: "--font-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const cairo = Cairo({
-  variable: "--font-sans",
-  subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  variable: "--font-mono",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
 
 type LocaleLayoutProps = {
   children: React.ReactNode;
@@ -71,18 +53,15 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  setRequestLocale(locale);
-
   const messages = await getMessages();
   const direction = getDirection(locale);
-  const sansFont = locale === "ar" ? cairo : ibmPlexSans;
 
   return (
     <html
       lang={locale}
       dir={direction}
       suppressHydrationWarning
-      className={`${sansFont.variable} ${ibmPlexMono.variable} h-full antialiased`}
+      className={`${getAppFontClassName(locale)} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         <Script

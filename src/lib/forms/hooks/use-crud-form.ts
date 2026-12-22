@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   useForm,
@@ -34,7 +33,6 @@ export function useCrudForm<
   onSuccess,
   resetOnSuccess = true,
 }: UseCrudFormOptions<TSchema, TData>) {
-  const router = useRouter();
   const [serverErrors, setServerErrors] = useState<string[]>([]);
 
   const form = useForm<z.infer<TSchema>>({
@@ -47,9 +45,9 @@ export function useCrudForm<
 
     const result = await action(values);
 
+    // No router.refresh(): the action's revalidatePaths already sent the fresh page back.
     if (result.success) {
-      toast.success(result.message);
-      router.refresh();
+      if (result.message) toast.success(result.message);
 
       if (resetOnSuccess) {
         form.reset(defaultValues);
@@ -59,7 +57,7 @@ export function useCrudForm<
       return;
     }
 
-    toast.error(result.message);
+    if (result.message) toast.error(result.message);
     setServerErrors(result.errors ?? []);
   });
 

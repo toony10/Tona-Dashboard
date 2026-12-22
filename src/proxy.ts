@@ -5,14 +5,18 @@ import { isAppLocale } from "@/i18n/config";
 import { routing } from "@/i18n/routing";
 import {
   ACCESS_TOKEN_COOKIE,
+  ACCESS_TOKEN_REFRESH_MARGIN,
+  REFRESH_SESSION_NEXT_PARAM,
   REFRESH_TOKEN_COOKIE,
   clearAuthCookies,
+  getSameOriginUrl,
   isLogoutPath,
+  isRefreshSessionPath,
   isValidAccessToken,
   refreshTokens,
   setAuthCookies,
-  withAccessTokenHeader,
-  withoutClientAccessTokenHeader,
+  withForwardedHeaders,
+  withoutClientProxyHeaders,
 } from "@/lib/auth";
 
 const intlMiddleware = createMiddleware(routing);
@@ -55,15 +59,30 @@ function localizedPath(request: NextRequest, path: string) {
 }
 
 function continueRequest(request: NextRequest, accessToken?: string) {
-  if (!accessToken) {
-    return intlMiddleware(request);
+  return intlMiddleware(withForwardedHeaders(request, accessToken));
+}
+
+/** Refresh even if the access cookie looks valid (a render met a 401), then return to `?next=`. */
+async function refreshSession(request: NextRequest, refreshToken: string | undefined) {
+  const tokens = refreshToken ? await refreshTokens(refreshToken) : null;
+
+  if (!tokens) {
+    const response = NextResponse.redirect(localizedPath(request, "/login"));
+    clearAuthCookies(response.cookies);
+    return response;
   }
 
-  return intlMiddleware(withAccessTokenHeader(request, accessToken));
+  const next = getSameOriginUrl(
+    request.nextUrl.searchParams.get(REFRESH_SESSION_NEXT_PARAM),
+    request.nextUrl.href,
+  );
+  const response = NextResponse.redirect(next ?? localizedPath(request, "/"));
+  setAuthCookies(response.cookies, tokens.accessToken, tokens.refreshToken);
+  return response;
 }
 
 export default async function proxy(request: NextRequest) {
-  request = withoutClientAccessTokenHeader(request);
+  request = withoutClientProxyHeaders(request);
 
   const { pathname } = request.nextUrl;
 
@@ -75,14 +94,20 @@ export default async function proxy(request: NextRequest) {
 
   const accessToken = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
   const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
-  const isAuthenticated = isValidAccessToken(accessToken);
+
+  if (isRefreshSessionPath(stripLocale(pathname))) {
+    return refreshSession(request, refreshToken);
+  }
+
+  // Refresh a little before expiry so a render never sends a token that expires on the way.
+  const isAuthenticated = isValidAccessToken(accessToken, ACCESS_TOKEN_REFRESH_MARGIN);
 
   if (isAuthenticated) {
     if (isAuthRoute(pathname)) {
       return NextResponse.redirect(localizedPath(request, "/"));
     }
 
-    return intlMiddleware(request);
+    return continueRequest(request);
   }
 
   if (refreshToken) {

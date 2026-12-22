@@ -1,39 +1,34 @@
-"use client";
-import { motion, Variants, Transition, TargetAndTransition } from "framer-motion";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 interface AnimationWrapperProps {
-    children: React.ReactNode;
-    initial?: unknown;
-    whileInView?: unknown;
-    transition?: Transition;
-    variants?: Variants;
-    viewport?: { once?: boolean; amount?: number };
+    children: ReactNode;
+    /** `fade-up` fades in while rising 20px; `fade` only fades in. */
+    effect?: "fade-up" | "fade";
     className?: string;
-    style?: React.CSSProperties;
+    style?: CSSProperties;
 }
 
+/**
+ * Plays a one-off entrance animation in CSS (`tw-animate-css`), so server-rendered
+ * content shows (and animates) before any JavaScript runs. Give it a new `key` to replay it.
+ */
 export default function AnimationWrapper({
     children,
-    initial = { opacity: 0, y: 20 },
-    whileInView = { opacity: 1, y: 0 },
-    transition = { duration: 0.5 },
-    variants,
-    viewport = { once: true, amount: 0.3 },
+    effect = "fade-up",
     className,
     style
 }: AnimationWrapperProps) {
     return (
-        <motion.div
-            initial={ initial as TargetAndTransition }
-            whileInView={ whileInView as TargetAndTransition }
-            transition={ transition }
-            variants={ variants }
-            viewport={ viewport }
-            className={ cn(className) }
+        <div
+            className={ cn(
+                "animate-in fade-in duration-500 ease-out motion-reduce:animate-none",
+                effect === "fade-up" && "slide-in-from-bottom-5",
+                className,
+            ) }
             style={ style }
         >
             { children }
-        </motion.div>
+        </div>
     );
 }

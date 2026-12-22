@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react"
-import { getTranslations, setRequestLocale } from "next-intl/server"
+import { getTranslations } from "next-intl/server"
 
 import { DashboardIntroFilters } from "@/components/shared/filters/DashboardIntroFilters"
 import { AnalyticsKpiCards } from "@/components/shared/charts/AnalyticsKpiCards"
@@ -67,7 +67,6 @@ type DashboardPageProps = {
 
 export default async function DashboardPage({ params }: DashboardPageProps) {
   const { locale } = await params
-  setRequestLocale(locale)
 
   const t = await getTranslations({ locale, namespace: "Dashboard" })
   const tCommon = await getTranslations({ locale, namespace: "Common" })

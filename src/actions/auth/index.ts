@@ -1,1 +1,1 @@
-export { loginAction } from "./login.actions";
+export { loginAction, logoutAction } from "./login.actions";

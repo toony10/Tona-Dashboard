@@ -11,13 +11,15 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useQueryNavigation } from "@/components/providers/query-navigation-provider"
 import { cn } from "@/lib/utils"
-import { FILTER_URL_UPDATE_DELAY_MS } from "@/config/constants"
-import { debounce, parseAsArrayOf, parseAsString, useQueryState } from "nuqs"
+import { parseAsArrayOf, parseAsString, useQueryState } from "nuqs"
+import { PAGE_PARAM, filterUpdateOptions, useResetPage } from "./page-param"
 import type { SelectFilterOption } from "./SelectFilter"
 
 export interface MultipleSelectFilterProps {
   paramKey: string
   options: SelectFilterOption[]
+  /** The page param to clear on change, so results start from page 1. */
+  pageKey?: string
   placeholder?: string
   className?: string
 }
@@ -25,17 +27,16 @@ export interface MultipleSelectFilterProps {
 export function MultipleSelectFilter({
   paramKey,
   options,
+  pageKey = PAGE_PARAM,
   placeholder,
   className,
 }: MultipleSelectFilterProps) {
   const t = useTranslations("Filters")
   const { startTransition } = useQueryNavigation()
+  const resetPage = useResetPage(pageKey)
   const [values, setValues] = useQueryState(
     paramKey,
-    parseAsArrayOf(parseAsString).withDefault([]).withOptions({
-      limitUrlUpdates: debounce(FILTER_URL_UPDATE_DELAY_MS),
-      clearOnDefault: true,
-    }),
+    parseAsArrayOf(parseAsString).withDefault([]).withOptions({ clearOnDefault: true }),
   )
 
   const valueSet = useMemo(() => new Set(values), [values])
@@ -56,10 +57,9 @@ export function MultipleSelectFilter({
       ? values.filter((value) => value !== optionValue)
       : [...values, optionValue]
 
-    setValues(next.length === 0 ? null : next, {
-      limitUrlUpdates: debounce(FILTER_URL_UPDATE_DELAY_MS),
-      startTransition,
-    })
+    const updateOptions = filterUpdateOptions(startTransition)
+    setValues(next.length === 0 ? null : next, updateOptions)
+    resetPage(updateOptions)
   }
 
   return (

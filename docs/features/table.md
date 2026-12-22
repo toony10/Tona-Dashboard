@@ -225,7 +225,7 @@ The `/table` demo wires this with a toast so you can try the bar without a backe
 
 Keep the HTTP call in a service (`*.api.ts` / `src/lib/api`) and the mutation in a server action. Client table code should not call `apiClient` directly.
 
-`onSuccess={clear}` (or calling `clear()` after a successful mutation) is important: after `router.refresh()` removes deleted rows, `clear()` prevents stale ids from lingering in the bulk bar.
+`onSuccess={clear}` (or calling `clear()` after a successful mutation) is important: after the action's `revalidatePaths` re-renders the list without the deleted rows, `clear()` prevents stale ids from lingering in the bulk bar.
 
 Suggested server pieces:
 

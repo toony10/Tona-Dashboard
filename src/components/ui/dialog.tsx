@@ -48,9 +48,12 @@ function DialogOverlay({
   )
 }
 
-/** CRUD form shells (`@/lib/forms` FormDialog). Keep in ui so Tailwind emits max-width. */
+/**
+ * CRUD form shells (`@/lib/forms` FormDialog). Keep in ui so Tailwind emits max-width.
+ * The width needs the `sm:` prefix so tailwind-merge replaces `DialogContent`'s `sm:max-w-sm`.
+ */
 export const formDialogContentClassName =
-  "flex max-h-[calc(100dvh-2rem)] w-full max-w-[min(40rem,calc(100%-2rem))] min-w-0 flex-col overflow-x-hidden overflow-y-auto"
+  "flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] sm:max-w-[min(48rem,calc(100%-2rem))] min-w-0 flex-col overflow-x-hidden overflow-y-auto"
 
 function DialogContent({
   className,

@@ -76,6 +76,7 @@ One dialog component per operation, usable with a `trigger` **or** controlled (`
 ## CRUD rules
 
 - Toasts use `result.message` from the backend. Do not hardcode toast strings.
+- Every mutation passes `revalidatePaths` (locale-prefixed) to `runAction`. `useCrudForm` and `useConfirmAction` do not call `router.refresh()`, because the action's response already carries the re-rendered page. Do not add a refresh back.
 - Do not add a `select` column to `DataTable` — `enableRowSelection` prepends it.
 - Delete from a detail page passes `redirectTo` with the locale: `` redirectTo={`/${locale}/products`} ``.
 - Paginated tables with simple forms use inline `_DL` triggers per row. Heavy forms (uploads, many fields) use one controlled dialog instance loaded with `next/dynamic`.

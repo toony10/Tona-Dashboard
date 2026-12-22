@@ -1,5 +1,5 @@
 import { Moon, Palette } from "lucide-react"
-import { getTranslations, setRequestLocale } from "next-intl/server"
+import { getTranslations } from "next-intl/server"
 
 import { AppLink } from "@/components/shared/navigation/AppLink"
 import { MainH } from "@/components/shared/text/Headings"
@@ -21,7 +21,6 @@ type SettingsPageProps = {
 
 export default async function SettingsPage({ params }: SettingsPageProps) {
   const { locale } = await params
-  setRequestLocale(locale)
 
   const t = await getTranslations({ locale, namespace: "Settings" })
 

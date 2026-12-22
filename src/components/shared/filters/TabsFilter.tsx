@@ -3,9 +3,9 @@
 import { motion } from "framer-motion"
 import { useTranslations } from "next-intl"
 import { useQueryNavigation } from "@/components/providers/query-navigation-provider"
-import { FILTER_URL_UPDATE_DELAY_MS } from "@/config/constants"
-import { debounce, parseAsString, useQueryState } from "nuqs"
+import { parseAsString, useQueryState } from "nuqs"
 import { cn } from "@/lib/utils"
+import { PAGE_PARAM, filterUpdateOptions, useResetPage } from "./page-param"
 const ALL_VALUE = "__all__"
 
 export type TabsFilterOption = {
@@ -17,6 +17,8 @@ export interface TabsFilterProps {
   paramKey: string
   options: TabsFilterOption[]
   allOpt?: boolean
+  /** The page param to clear on change, so results start from page 1. */
+  pageKey?: string
   className?: string
 }
 
@@ -24,16 +26,15 @@ export function TabsFilter({
   paramKey,
   options,
   allOpt = true,
+  pageKey = PAGE_PARAM,
   className,
 }: TabsFilterProps) {
   const t = useTranslations("Common")
   const { startTransition } = useQueryNavigation()
+  const resetPage = useResetPage(pageKey)
   const [value, setValue] = useQueryState(
     paramKey,
-    parseAsString.withDefault("").withOptions({
-      limitUrlUpdates: debounce(FILTER_URL_UPDATE_DELAY_MS),
-      clearOnDefault: true,
-    }),
+    parseAsString.withDefault("").withOptions({ clearOnDefault: true }),
   )
 
   const tabOptions = allOpt
@@ -43,10 +44,9 @@ export function TabsFilter({
   const activeValue = value || (allOpt ? ALL_VALUE : "")
 
   const handleSelect = (next: string) => {
-    setValue(next === ALL_VALUE ? null : next, {
-      limitUrlUpdates: debounce(FILTER_URL_UPDATE_DELAY_MS),
-      startTransition,
-    })
+    const updateOptions = filterUpdateOptions(startTransition)
+    setValue(next === ALL_VALUE ? null : next, updateOptions)
+    resetPage(updateOptions)
   }
 
   return (
